@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-03 — 新增分布式测试骨架目录 `reference/distributed/test_harness_catalog.md`
+
+测试分类 PR 经常顺手换掉分布式测试的基类（如 `DTensorTestBase` →
+`MultiProcContinuousTest`），而这种改动在测试体的 diff 里看不出来：换成连续 worker 后，
+进程与进程组的生命周期、rank 数量、skip 的触发时机、失败是否连带跳过同类的其余用例都会变。
+此前 reviewer 只能凭记忆判断，这次把实测结论沉淀成目录：每个基类的 spawn 模型、PG 归属、
+`world_size` 来源、`backend_str`/`_init_pg`/`_cleanup_worker` 钩子、设备绑定方式，以及
+判断「基类切换是否合理」的规则。关键结论：fresh → continuous 是仓库既定方向（反向需指出具体
+的隔离理由）；`MultiProcContinuousTest` 上手写 `backend_str` + `_init_pg` 重复了
+`DTensorContinuousTestBase`；`@with_comms` 在连续基类上是空转、在 `DTensorTestBase` 上是
+PG 的唯一来源；注入的 `device` 在每个 rank 都是 0 号卡，只有 `.type` 可用；写在通用类里的
+`device_type`/`_resolved_device_type` 覆盖会被 device 基类遮蔽而永不执行。
+
+| 文件 | 变更 |
+| --- | --- |
+| `reference/distributed/test_harness_catalog.md` | 新增：基类清单、决策表、基类切换的审查规则、陷阱与用量普查 |
+| `agent/skills/review-test-refactoring/SKILL.md` | 新增 distributed 参考小节，指向该目录 |
+| `agent/prompts/reviewer.md` | review 步骤新增第 5 步：分布式文件先读目录，再核对源码 |
+
 ## 2026-12-01 — 新增独立脚本 `pr_trigger_ci.py`（批量触发 CI）
 
 不依赖既有状态机与 harness，按行读取 `agent_space/pr_needs_trigger_ci.txt`（每行

@@ -40,7 +40,12 @@ and do NOT submit anything to GitHub.
    the criteria's diff-based review mode. Verify classification correctness,
    API replacements, instantiation mechanisms, hw_classification tags, imports,
    decorator ordering, and test completeness. Ground every classification
-   decision in reference/device_api_catalog.yaml.
+   decision in reference/device_api_catalog.yaml. For any distributed test file
+   (test/distributed/**, torch/testing/_internal/distributed/**), also read
+   reference/distributed/test_harness_catalog.md and confirm the base class
+   against the checkout's source: a *TestBase → *ContinuousTestBase switch is
+   the expected direction, @with_comms is inert on a continuous base, and the
+   injected device is index-0 on every rank.
 
 5. Stay inside II.3's out-of-scope list. A diff touching only test files cannot
    touch the kernel, codegen, autograd, the nn internals, FX/export, the dtype

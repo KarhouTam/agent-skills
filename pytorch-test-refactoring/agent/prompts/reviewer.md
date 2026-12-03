@@ -57,6 +57,25 @@ Review PR #{pr_number} ({pr_url}) using the
    every classification decision in `reference/device_api_catalog.yaml` —
    never rely on memory.
 
+5. When a changed test file is distributed (`test/distributed/**`,
+   `torch/testing/_internal/distributed/**`, or any file that spawns ranks),
+   read `reference/distributed/test_harness_catalog.md` before judging it and
+   confirm the base class against the checkout's source:
+
+   - a `MultiProcessTestCase`/`DTensorTestBase`/`FSDPTest` →
+     `*ContinuousTest*` switch is the expected direction; the reverse needs a
+     named isolation hazard;
+   - a hand-rolled `backend_str` + `_init_pg` on `MultiProcContinuousTest`
+     duplicates `DTensorContinuousTestBase`;
+   - `@with_comms` is inert on a continuous base and load-bearing on
+     `DTensorTestBase`;
+   - the injected `device` is index-0 in every rank, so only its `.type` is
+     usable for placement;
+   - `device_type` / `_resolved_device_type` overrides written in the generic
+     class are shadowed by the device base and never run.
+
+   Cite `path:line` from the checkout, never from memory.
+
 6. Stay inside II.3's out-of-scope list. A diff touching only test files cannot
    touch the kernel, codegen, autograd, the nn internals, FX/export, the dtype
    promotion tables, tensor subclasses, C++ thread safety, or CI job placement.

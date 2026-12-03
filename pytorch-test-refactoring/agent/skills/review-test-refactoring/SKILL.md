@@ -98,6 +98,16 @@ there: would a maintainer send this back?
 
 **Rule**: Only Category C APIs justify device-specific. If a test uses only Category A or B APIs, it must be device-agnostic with `@onlyAccelerator`.
 
+## Reference: The Distributed Test Harness Catalog
+
+`../../../reference/distributed/test_harness_catalog.md` covers PyTorch's distributed test bases — `MultiProcessTestCase`, `DistributedTestBase`, `MultiThreadedTestCase`, `MultiProcContinuousTest`, `DTensorTestBase`, `DTensorContinuousTestBase`, `FSDPTest`, `FSDPTestMultiThread`, `FSDPTestContinuous` — with the spawn model, PG lifetime, device-binding hook and rank-count semantics of each, plus the rules for judging a base-class switch.
+
+Read it before reviewing any test under `test/distributed/**` or `torch/testing/_internal/distributed/**`. Three facts it settles that a diff cannot show:
+
+- a `*TestBase` → `*ContinuousTestBase` switch is the expected direction; the reverse needs a named isolation hazard;
+- `@with_comms` is inert on a continuous base and load-bearing on `DTensorTestBase`;
+- the injected `device` is index-0 on every rank, and a `device_type` override in the generic class is shadowed by the device base and never runs.
+
 ## Part I — Decoupling Criteria (Review Checklist)
 
 ### 1. Classification Correctness
