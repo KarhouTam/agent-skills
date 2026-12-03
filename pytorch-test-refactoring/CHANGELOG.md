@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-01 — 新增独立脚本 `pr_trigger_ci.py`（批量触发 CI）
+
+不依赖既有状态机与 harness，按行读取 `agent_space/pr_needs_trigger_ci.txt`（每行
+一个 GitHub PR URL，空行与 `#` 注释忽略），一次扫描为每个 PR 批准其 head commit
+上处于 `action_required` 的工作流运行（`POST /actions/runs/{id}/approve`）——这
+正是 GitHub 挂起、需人工放行的那一批运行，批准后 CI 才真正开跑。draft PR 与普通
+PR 同样处理（草稿的 CI 同样被挂起），只有 closed/merged 的 PR 被丢弃。PR 之间以
+4 worker 并发处理，单个 PR 只需两三次网络往返。
+
+一次扫描只删掉它已经了结的行（已触发/已在跑/已丢弃），失败的行留在文件里，因此
+一次连接抖动只换来一次重试而不是丢掉这个 PR——重跑同一条命令就接着处理；当所有
+PR 都了结时整个队列清空，注释与空行不留下。瞬时网络错误（连接重置/超时/5xx）本身
+也按 2/4/8 秒退避重试共 4 次。`--dry-run` 只打印决策，不批准也不改文件。任一 `gh`
+调用最终失败时退出码为 1。
+
+| 文件 | 变更 |
+| --- | --- |
+| `pr_trigger_ci.py` | 新增批处理脚本（仅 stdlib + `gh` CLI） |
+| `tests/test_pr_trigger_ci.py` | 新增用例：draft 也触发、closed 丢弃、dry-run 零副作用、已批准计为成功、失败行留存待重跑 |
+
 ## 2026-11-28 — reviewer 先核对 PR 描述的前提是否仍成立
 
 review queue 里的 PR 可能躺了几个月。描述里的动机（"`TestFoo` 里写死了 CUDA，
