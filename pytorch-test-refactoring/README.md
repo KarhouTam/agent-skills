@@ -97,7 +97,7 @@ RefactorFlow (状态机核心)
 | --------- | -------------------- | ----------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------ |
 | **CPU-only** | `TestFoo`（保持原名） | `@instantiate_parametrized_tests` 或 `TestCase` | `TestBinaryUfuncs`                                                      | 无设备依赖的纯逻辑测试               |
 | **device-agnostic** | `TestFoo` 或 `TestFooDevice` | `instantiate_device_type_tests()`               | `TestBinaryUfuncsDevice` → 生成 `TestBinaryUfuncsDeviceCPU/CUDA/MPS` 等 | 使用 device 参数但仅需通用加速器 API |
-| **device-specific** | `TestFoo`（保持原名，`instantiate_device_type_tests` 追加设备后缀） | `instantiate_device_type_tests(only_for="<device>")` | `TestBinaryUfuncsCUDA`（由 `TestBinaryUfuncs` + `only_for="cuda"` 生成） | 需要特定加速器的独特功能             |
+| **device-specific** | `TestFoo`（保持原名） | 保留类原有的机制（`TestCase` 或 `instantiate_device_type_tests(only_for="<device>")`），只加 `hw_classification` | `TestBinaryUfuncsCUDA`（由 `TestBinaryUfuncs` + `only_for="cuda"` 生成） | 需要特定加速器的独特功能             |
 
 ### 设备 API 分类层次
 

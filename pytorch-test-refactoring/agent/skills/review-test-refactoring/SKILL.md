@@ -263,7 +263,7 @@ should run.
 | CPU-only, with `@parametrize`/`@dtypes` | `@instantiate_parametrized_tests` | `instantiate_device_type_tests` |
 | CPU-only, with `@ops` | `instantiate_device_type_tests(..., only_for="cpu")` | `@instantiate_parametrized_tests` |
 | device-agnostic | `instantiate_device_type_tests(TestFooDevice, globals())` | `@instantiate_parametrized_tests` |
-| device-specific | `instantiate_device_type_tests(..., only_for="<device>")` | Plain `TestCase` with `setUp` guard or `@instantiate_parametrized_tests` |
+| device-specific | The mechanism the class already uses — plain `TestCase`, or `instantiate_device_type_tests(..., only_for="<device>")` with a `device` param on every method | `except_for=...`, or swapping one mechanism for the other |
 
 **Critical**: Check that `instantiate_device_type_tests` is never used for
 CPU-only classes — it creates useless per-device variants.
@@ -271,6 +271,25 @@ CPU-only classes — it creates useless per-device variants.
 **Critical**: Check that no class uses both `instantiate_parametrized_tests`
 and `instantiate_device_type_tests` — double instantiation causes test name
 collisions.
+
+**Instantiation is the class's own property — a refactoring does not change it.**
+Only an `instantiate_device_type_tests` class needs a `device`/`devices`
+argument: that mechanism injects one per variant, so every method of such a
+class takes it. A class that is not instantiated gets neither a `device`
+argument nor an instantiation call, whatever its label — `ACCELERATOR` is
+simply the label whose definition *is* instantiation. For a
+`GENERIC`/`CPU`/`CUDA`/`MPS`/`XPU` class:
+
+| State in the base version | What the diff may do | Severity if violated |
+|---------------------------|----------------------|----------------------|
+| Already `instantiate_device_type_tests` | Keep the call and the `device` param on every method; only the call's `only_for`/`except_for` may need fixing | Blocker |
+| Plain `TestCase` / `@instantiate_parametrized_tests` | Add `device`, or add an instantiation call — never | `GENERIC`/`CPU`: Blocker (the TEST_LINTER rejects it); `CUDA`/`MPS`/`XPU`: Major |
+
+Not a finding: a pre-existing instantiation call with its `device`
+parameters (never ask an author to remove them), and a distributed class on a
+continuous harness (`MultiProcContinuousTest`, `FSDPTestContinuous`,
+`DTensorContinuousTestBase`, `ShardedTensorTestBase`), whose base injects
+`device` into every method for rank-local binding.
 
 ### 4. API Replacement Correctness
 
@@ -317,7 +336,7 @@ its device dependency level (e.g., a test using only CPU ops should not be in a
 | Check | How to Verify |
 |-------|---------------|
 | Every `def test_` belongs to the correct strategy class | Cross-reference each test's API usage against the catalog and its enclosing class name |
-| Device instantiation present for device-specific | `instantiate_device_type_tests(..., only_for="<device>")` with a `device` param on each method |
+| Device-specific mechanism preserved | `hw_classification` added and the class left on the mechanism it had — instantiated classes keep `only_for=<device>` and a `device` param on every method, plain `TestCase` classes stay plain (section 3) |
 | No test logic unintentionally modified | If reviewing a diff, compare test bodies against the base version. If whole-file, flag tests that appear incomplete or have empty bodies |
 | No duplicate test bodies across device-specific classes | If identical test bodies appear across device-specific classes, they belong in the device-agnostic shared class |
 | No device-specific artifacts in device-agnostic classes | Scan for `_cuda` suffix in test method names, internal variable names like `cuda_out`, module-level helpers with `if device_type == "<backend>"` branches — clean these when the test is in a device-agnostic class |
@@ -331,7 +350,8 @@ a regression.
 | Pitfall | Detection | Severity |
 |---------|-----------|----------|
 | `@onlyAccelerator` used as class decorator | `@onlyAccelerator\nclass TestFoo` — breaks `instantiate_device_type_tests` | Blocker |
-| CPU-only class has `device` parameter | `def test_foo(self, device)` in `TestFoo` (no Device suffix) | Blocker |
+| `GENERIC`/`CPU` class has a `device` parameter | `def test_foo(self, device)` where the class is labelled `GENERIC` or `CPU` and is not instantiated | Blocker |
+| `device` parameter or instantiation added to a `CUDA`/`MPS`/`XPU` class that had neither | The diff turns a plain device-specific `TestCase` into `instantiate_device_type_tests(only_for=...)`, so a constant device becomes an argument | Major |
 | `skipIfXpu`/`skipIfCUDA` from `common_utils` in device-agnostic class | These skip ALL variants, not just the target device | Major |
 | `GPU_TYPE`/`HAS_GPU` from `inductor_utils` not converted | Leftover inductor-specific device abstraction | Major |
 | Mixed `device` param and hardcoded `"cuda"` in same class | Inconsistent; some tests use device param, others hardcode | Major |
@@ -382,10 +402,15 @@ uses `--hw-classification` to filter test execution by hardware category.
 | `instantiate_device_type_tests(only_for="cuda")` | `HardwareClassification.CUDA` |
 | `instantiate_device_type_tests(only_for="mps")` | `HardwareClassification.MPS` |
 | `instantiate_device_type_tests(only_for="xpu")` | `HardwareClassification.XPU` |
+
+Instantiation is a property of the class, not something a refactoring
+introduces: `only_for=...` is correct where it already exists, and a plain
+`TestCase` labelled `CUDA` is equally correct.
+
 **Structural contract (mirrors the deterministic test linter):**
 - `GENERIC`: class NOT instantiated via `instantiate_device_type_tests`; methods take no `device`/`devices`.
 - `ACCELERATOR`: class instantiated via `instantiate_device_type_tests`; every method takes `device`/`devices`; no `@only*` except `@onlyAccelerator`; the instantiate call uses no `only_for`.
-- `CPU`/`CUDA`/`MPS`/`XPU`: class instantiated via `instantiate_device_type_tests` with `only_for=<device>`; every method takes `device`/`devices`; the instantiate call uses no `except_for`.
+- `CPU`/`CUDA`/`MPS`/`XPU`: the label is the whole requirement, and the mechanism stays what the class already used. An instantiated class keeps `only_for=<device>` (never `except_for`) and every method takes `device`/`devices`; a plain `TestCase` stays plain, without a `device` parameter (section 3).
 
 **How to verify:**
 

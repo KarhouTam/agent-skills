@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-04 — 实例化机制随类走：非 ACCELERATOR 类不再被要求加 `device`
+
+review 与 refactor 两侧此前都默认「device-specific 类必须 `instantiate_device_type_tests(only_for=...)`」，
+于是评审会要求作者给一个本来就硬编码设备的类补 `device` 形参，纯属噪声：注入的值永远只有那一个设备。
+新规则以类自身已有机制为准：已经在 `instantiate_device_type_tests` 上的类保留该调用，每个方法照旧带
+`device`（机制本就要注入）；本来就是普通 `TestCase` 的类保持原样，不加 `device`、也不新增实例化。
+`ACCELERATOR` 是唯一「机制即定义」的标签。GENERIC/CPU 违反属 Blocker（TEST_LINTER 本就会拒），
+CUDA/MPS/XPU 新增则记 Major。基线里已有的实例化调用不再算问题，分布式连续基类
+（`MultiProcContinuousTest` 等）注入的 `device` 亦然。
+
+| 文件 | 变更 |
+| --- | --- |
+| `agent/skills/review-test-refactoring/SKILL.md` | §3 新增「实例化随类走」规则与严重度表；§6/§7/§9 同步口径 |
+| `agent/skills/refactor-test-decoupling/SKILL.md` | device-specific 策略改为「保留原机制，只加标签」，并补一条 Plain TestCase 机制 |
+| `agent/prompts/coder.md` / `agent/prompts/checker.md` | 同步：不新增 `device`/实例化，已实例化的类保留 `device` |
+| `SKILL.md` / `README.md` | 同步 device-specific 的机制描述 |
+
 ## 2026-12-03 — 新增分布式测试骨架目录 `reference/distributed/test_harness_catalog.md`
 
 测试分类 PR 经常顺手换掉分布式测试的基类（如 `DTensorTestBase` →

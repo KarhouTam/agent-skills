@@ -48,7 +48,7 @@ Part I alone is not the standard.
    **Structural contract (mirrors the deterministic test linter) — verify per classification:**
    - `GENERIC`: class must NOT be instantiated via `instantiate_device_type_tests`; test methods must NOT accept a `device`/`devices` parameter.
    - `ACCELERATOR`: class MUST be instantiated via `instantiate_device_type_tests`; every test method accepts `device`/`devices`; test methods use no `@only*` decorator except `@onlyAccelerator`; the instantiate call must NOT use `only_for` (use `except_for` for a blacklist).
-   - `CPU`/`CUDA`/`MPS`/`XPU`: class MUST be instantiated via `instantiate_device_type_tests` with `only_for=<device>` matching the classification; every test method accepts `device`/`devices`; the instantiate call must NOT use `except_for`.
+   - `CPU`/`CUDA`/`MPS`/`XPU`: the label is the whole requirement, and the mechanism must stay what the base version used. An instantiated class keeps `only_for=<device>` (never `except_for`) and every method accepts `device`/`devices`; a plain `TestCase` stays plain with no `device` parameter. Adding either one to a class that had neither is a violation.
    - `torch/testing/_internal/common_methods_invocations.py` — DecorateInfo entries use exact `cls_name` matching; an old class name silently stops matching
    - `test/dynamo_skips/` — **sentinel files (often 0 bytes)**. Search by FILENAME, not content. When a class is renamed from `TestFoo` to `TestFooDevice`, `instantiate_device_type_tests` renames device variants too: `TestFooCUDA` → `TestFooDeviceCUDA`. Files named after old variants must be renamed.
    - `test/dynamo_expected_failures/` — **sentinel files (often 0 bytes)**. Same filename-based search required. Use:

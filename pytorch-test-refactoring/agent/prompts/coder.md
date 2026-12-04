@@ -97,7 +97,7 @@ Apply each section below for every rule assigned to you above.
 - **hw_classification**: `HardwareClassification.ACCELERATOR`
 
 ### If assigned device_specific (extract device-specific tests):
-- Device-specific classes MUST use `instantiate_device_type_tests(<Class>, globals(), only_for="cuda")` (or `"mps"`/`"xpu"` per device). Add a `device` parameter as first arg after `self` on each test method. Do NOT use `except_for`, and do NOT fall back to a plain `TestCase` with a `setUp` guard.
+- Device-specific classes keep the mechanism they already have: a plain `TestCase` with its hardcoded device and `@onlyCUDA`-style decorators stays plain, and an existing `instantiate_device_type_tests(<Class>, globals(), only_for="cuda")` (or `"mps"`/`"xpu"`) keeps its call together with the `device` parameter on every test method. Do NOT add a `device` parameter to a class that had none, and do NOT convert a plain class to `instantiate_device_type_tests` — the exception is a class newly extracted from a device-agnostic class, where `only_for` supplies the `@dtypes` context. Never use `except_for` here.
 - Naming when renaming: avoid a device suffix that `instantiate_device_type_tests` would append again (e.g. `TestFooOnCUDA` + `only_for="cuda"` → `TestFooOnCUDACUDA`). Prefer the original name — `hw_classification` is the discriminator.
 - **hw_classification**: `HardwareClassification.CUDA` for CUDA-specific, `HardwareClassification.MPS` for MPS-specific, `HardwareClassification.XPU` for XPU-specific
 

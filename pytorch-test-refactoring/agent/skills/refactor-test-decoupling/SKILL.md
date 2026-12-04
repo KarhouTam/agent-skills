@@ -17,7 +17,7 @@ Class renaming is **OPTIONAL**. The future `hw_classification` member on TestCas
 |----------|----------------------|---------------|---------|
 | **CPU-only** | `TestFoo` (keep original name) | `@instantiate_parametrized_tests` or plain `TestCase` | `TestBinaryUfuncs` |
 | **device-agnostic** | `TestFooDevice` | `instantiate_device_type_tests()` | `TestBinaryUfuncsDevice` |
-| **device-specific** | `TestFoo` (original name — `instantiate_device_type_tests` appends the device) | `instantiate_device_type_tests(only_for="<device>")` | `TestBinaryUfuncsCUDA` |
+| **device-specific** | `TestFoo` (original name) | Keep the existing mechanism (plain `TestCase` or `instantiate_device_type_tests(only_for="<device>")`) | `TestBinaryUfuncsCUDA` |
 
 ### Renaming Decision
 
@@ -38,7 +38,7 @@ Class renaming is **OPTIONAL**. The future `hw_classification` member on TestCas
 
 `instantiate_device_type_tests` **removes** the generic class from scope and replaces it with per-device variants (`TestFooDeviceCPU`, `TestFooDeviceCUDA`, etc.). `instantiate_parametrized_tests` keeps the class discoverable.
 
-**Device-specific mechanism**: Device-specific classes use `instantiate_device_type_tests(<Class>, globals(), only_for="<device>")` with a `device` parameter on each test method — they do NOT use a plain `TestCase` with a `setUp` guard. Because device-specific classes use `instantiate_device_type_tests`, `@dtypes`/`@dtypesIfCUDA`/`@dtypesIfCPU` decorators resolve correctly.
+**Device-specific mechanism**: the classification lives in `hw_classification`, not in the mechanism. Keep whatever the class already uses: a plain `TestCase` with its hardcoded device and `@onlyCUDA`-style decorators stays plain, and a class already on `instantiate_device_type_tests(<Class>, globals(), only_for="<device>")` keeps that call together with the `device` parameter the mechanism injects into every test method. Do not add a `device` parameter to a class that had none, and do not instantiate one that was not instantiated; `only_for` is introduced only when the class is newly extracted from a device-agnostic class and needs the `@dtypes` context.
 
 ## Classification
 
@@ -48,7 +48,7 @@ Every test falls into one of three categories. Classification is hierarchical: *
 |----------|-----------|-----------|
 | **CPU-only** | No device usage; CPU only | `instantiate_parametrized_tests()` or plain `TestCase` |
 | **device-agnostic** | Uses a device but only generic accelerator APIs | `instantiate_device_type_tests()` |
-| **device-specific** | Requires a particular accelerator's unique features | `instantiate_device_type_tests(only_for="<device>")` |
+| **device-specific** | Requires a particular accelerator's unique features | The class's existing mechanism (plain `TestCase` or `only_for="<device>"`), plus `hw_classification` |
 
 ### Device API Categories (consult `../../../reference/device_api_catalog.yaml`)
 
@@ -218,7 +218,7 @@ instantiate_device_type_tests(TestFooDevice, globals())
 
 Tests requiring a particular accelerator's unique (Category C) features.
 
-**Device-specific classes use `instantiate_device_type_tests(only_for="<device>")`.** Every test method takes a `device` parameter. Do NOT use a plain `TestCase` with a `setUp` guard — the test linter rejects it. Naming: keep the original class name — `instantiate_device_type_tests` appends the device name to generate the variant (e.g. `TestFoo` → `TestFooCUDA`). Do NOT pre-suffix the name with the device (`TestFooOnCUDA` + `only_for="cuda"` → `TestFooOnCUDACUDA`).
+**A device-specific class keeps its mechanism and gains the label.** A plain `TestCase` that hardcodes its device is valid and stays plain; a class already instantiated keeps `instantiate_device_type_tests(..., only_for="<device>")` and keeps its `device` parameter on every method. Do not add a `device` parameter to a class that had none, and do not switch a plain class to `instantiate_device_type_tests` — the exception is a class newly extracted from a device-agnostic class, where instantiation supplies the `@dtypes` context the extracted tests rely on. Naming: keep the original class name — `instantiate_device_type_tests` appends the device name to generate the variant (e.g. `TestFoo` → `TestFooCUDA`). Do NOT pre-suffix the name with the device (`TestFooOnCUDA` + `only_for="cuda"` → `TestFooOnCUDACUDA`).
 
 ```python
 from torch.testing._internal.common_device_type import instantiate_device_type_tests
@@ -239,8 +239,8 @@ Because device-specific classes use `instantiate_device_type_tests`, `@dtypes`/`
 **Steps:**
 1. Confirm the test genuinely uses Category C APIs.
 2. Extract into the device-specific class. Decide whether to rename (see "Renaming Decision" above). Prefer the original name — `hw_classification` is the discriminator.
-3. Add a `device` parameter as first arg after `self` on each test method. Keep Category C API calls (`torch.cuda.*`, etc.) as-is.
-4. Register: `instantiate_device_type_tests(<ClassName>, globals(), only_for="<device>")` at module level.
+3. Add a `device` parameter only when the class is instantiated (keep it if it already has one); a plain `TestCase` keeps its hardcoded device. Keep Category C API calls (`torch.cuda.*`, etc.) as-is.
+4. If the class is instantiated, keep or add `instantiate_device_type_tests(<ClassName>, globals(), only_for="<device>")` at module level — and only there.
 5. **Tag with `hw_classification`**: Add `hw_classification = HardwareClassification.CUDA` (or `MPS`, `XPU` per device) as the first class attribute. Import `HardwareClassification` from `torch.testing._internal.common_utils` (merge alphabetically into the existing `common_utils` import block).
 
 ## Combined Workflow
@@ -319,7 +319,8 @@ ls test/dynamo_expected_failures/TestFoo.* 2>/dev/null
 | Plain `TestCase` | No | Yes | `GENERIC` | No parametrization needed |
 | `instantiate_parametrized_tests()` | No | Yes | `GENERIC` | Tests with `@parametrize`/`@ops`/`@dtypes`, no device dependency |
 | `instantiate_device_type_tests()` | Yes (CPU, CUDA, MPS, ...) | No (removed from scope) | `ACCELERATOR` | Tests with a `device` parameter, works on any accelerator |
-| `instantiate_device_type_tests(only_for="<device>")` | Yes (single device) | No (removed from scope) | `CUDA` / `MPS` / `XPU` | device-specific classes — Category C APIs |
+| Plain `TestCase` (hardcoded device) | No | Yes | `CUDA` / `MPS` / `XPU` | a device-specific class that was never instantiated |
+| `instantiate_device_type_tests(only_for="<device>")` | Yes (single device) | No (removed from scope) | `CUDA` / `MPS` / `XPU` | a device-specific class that already used it, or was extracted from a device-agnostic class |
 
 ## Common Pitfalls
 
@@ -336,7 +337,7 @@ ls test/dynamo_expected_failures/TestFoo.* 2>/dev/null
 | **Renaming class without updating dynamo_skips/** | Search `test/dynamo_skips/` for filenames starting with old class name and rename to new class name |
 | **Renaming class without updating dynamo_expected_failures/** | Search `test/dynamo_expected_failures/` for filenames starting with old class name and rename to new class name |
 | **Using `instantiate_device_type_tests` for CPU-only tests** | Creates wasteful per-device variants doing the same CPU work — use `instantiate_parametrized_tests` |
-| **Using `@instantiate_parametrized_tests` for device-specific classes** | Device-specific classes use `instantiate_device_type_tests` (which provides the device-type context that `@dtypesIfCUDA`/`@dtypes`/`@parametrize` need). Do not use `@instantiate_parametrized_tests` for device-specific classes |
+| **Adding `device`/instantiation to a device-specific class that had neither** | Keep the class's existing mechanism and add only `hw_classification`; the injected device could only ever hold that one device. Do not swap mechanisms in either direction |
 | **Mixing `device` param and hardcoded `"cuda"` in same class** | Pick one strategy per class |
 | **Including device suffix in device-specific class name when using `instantiate_device_type_tests(..., only_for=...)` produces doubled names** | Keep the original class name — `instantiate_device_type_tests` appends the device suffix itself |
 | **Derive device type from existing data — never add new parameters** | The `device` parameter from `instantiate_device_type_tests` or `tensor.device.type` from any tensor in scope already provides the device type. Adding explicit `device_type`/`device` parameters to functions that already receive tensors or have access to the test's `device` kwarg is redundant and breaks conventions (especially `autograd.Function.forward()`). |
