@@ -6,6 +6,7 @@ Personal skill collection, also some useful skills from public repos.
 - **Self-developed skills** are version-controlled: 
   - `context7-mcp`
   - `deepwiki`
+  - `first-principles-thinking`
   - `gh-github-cli`
   - `humanize`
   - `mermaid-diagrams`
