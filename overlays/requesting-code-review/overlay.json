@@ -1,0 +1,9 @@
+{
+  "insertAfter": [
+    {
+      "file": "code-reviewer.md",
+      "after": "    **Architecture:**",
+      "text": "    - Does each design decision state what must be true for it to be sound, and is that premise verified or assumed?"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 name: first-principles-thinking
-description: Reason from verified fundamentals, not analogy or habit. Load this before answering any substantive question - especially explaining WHY something works, system or architecture design, non-obvious debugging (intermittent, "should work but doesn't"), choosing between technologies, estimation, or trade-offs. Do not answer from memory just because the question looks familiar. Trigger on "from first principles", "why does X actually", "should I use X or Y", "how would you design". Use even unnamed.
+description: Reason from verified fundamentals, not analogy or habit. Load when the question is explanatory, diagnostic, or a choice - explaining WHY something works, system or architecture design, non-obvious debugging (intermittent, "should work but doesn't"), choosing between technologies, estimation, or trade-offs. Do not answer from memory just because the question looks familiar. Trigger on "from first principles", "why does X actually", "should I use X or Y", "how would you design". Use even unnamed.
 ---
 
 # First-Principles Thinking
@@ -8,6 +8,14 @@ description: Reason from verified fundamentals, not analogy or habit. Load this 
 Reasoning by analogy says: "similar problems were solved with X, so use X." First-principles reasoning says: "what must be true here, and what follows from that?"
 
 Analogy is fast and usually right on well-trodden ground. First principles earns its cost when stakes are high, the situation is new, conventional wisdom feels off, or the person needs to *understand* the answer rather than just receive it. Prior art is not the enemy: it is evidence that someone already solved certain constraints. The job is to find out which constraints it encodes and whether they apply here.
+
+## Working inside another skill
+
+When another skill's workflow is active, its gates and artifacts win. Follow its steps,
+then return a short ledger — the premises relied on, how each was checked, what remains
+assumed — and let the host decide the next action. Do not re-run the host's procedure
+through this loop, and do not print the loop itself: it is a way to think, not a section
+to add to someone else's document.
 
 ## The core loop
 

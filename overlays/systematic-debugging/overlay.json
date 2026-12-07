@@ -2,8 +2,13 @@
   "replaceLine": [
     {
       "file": "SKILL.md",
-      "find": "description: Trace a failing test, stack trace, or unexpected output to its root cause: reproduce the failure, bisect to the specific line or input, form one hypothesis at a time, and confirm the fix against the original reproduction. Use for red tests, crashed commands, wrong output, flaky behavior, and any bug report before proposing a fix.",
-      "text": "description: Debug any technical failure to its ROOT CAUSE before proposing any fix — trigger words: 排查, 查根本原因, 找根因, debug, 崩了, 报错, 帮我查一下, red test, stack trace, crashed command, wrong output, flaky behavior, build/CI failure, or any bug report. Reproduce the failure, bisect to the specific line or input, form one hypothesis at a time, and confirm the fix against the original reproduction. Symptom fixes are failure."
+      "find": "### Phase 3: Hypothesis and Testing",
+      "text": "### Phase 3: Hypothesis and Testing\n\n**REQUIRED SUB-SKILL:** `first-principles-thinking` — when the cause is not yet visible (intermittent, \"should work but doesn't\", a performance number, or 2+ plausible causes), its complex-debugging playbook builds the ranked hypothesis ledger and the discriminating experiment. Generate several and rank them there; still test one variable at a time here."
+    },
+    {
+      "file": "SKILL.md",
+      "find": "   This is NOT a failed hypothesis - this is a wrong architecture.",
+      "text": "   This is NOT a failed hypothesis - this is a wrong architecture.\n\n   **REQUIRED SUB-SKILL:** `first-principles-thinking` (system-design playbook) — \"is this pattern fundamentally sound\" is a design question: derive what the architecture must guarantee, which constraints force it, and what the current shape's convention was protecting."
     }
   ]
 }
