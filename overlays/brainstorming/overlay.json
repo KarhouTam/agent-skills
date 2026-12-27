@@ -1,14 +1,14 @@
 {
-  "replaceLine": [
+  "insertAfter": [
     {
       "file": "SKILL.md",
-      "find": "- Propose 2-3 different approaches with trade-offs",
-      "text": "- Propose 2-3 different approaches with trade-offs\n\n  **REQUIRED SUB-SKILL:** `first-principles-thinking` (technology-selection playbook) — required on the architectural path when the approaches differ by mechanism or by a hard constraint rather than by taste: derive the criteria from the job, judge each candidate by what it fundamentally optimizes, and keep \"keep what we have\" as an explicit candidate."
+      "after": "next one. This is for how it gets built; for what they want, get them\ndescribing first.",
+      "text": "\n**REQUIRED SUB-SKILL:** `first-principles-thinking` (technology-selection playbook) — required on the architectural path when the approaches differ by mechanism or by a hard constraint rather than by taste: derive the criteria from the job, judge each candidate by what it fundamentally optimizes, and keep \"keep what we have\" as an explicit candidate."
     },
     {
       "file": "SKILL.md",
-      "find": "4. **Ambiguity check:** Could any requirement be interpreted two different ways? If so, pick one and make it explicit.",
-      "text": "4. **Ambiguity check:** Could any requirement be interpreted two different ways? If so, pick one and make it explicit.\n5. **Assumption ledger:** every premise the design leans on that was not measured, read in a spec, or stated by the user is listed as an assumption with the cheap check that would settle it. Downstream plans inherit this list, so it is the spec's most reusable section; an empty ledger means every premise was checked, not that the check was skipped."
+      "after": "- what's left to the builder",
+      "text": "- **Assumption ledger:** every premise the design leans on that was not measured, read in a spec, or stated by the user is listed as an assumption with the cheap check that would settle it. Downstream plans inherit this list, so it is the spec's most reusable section; an empty ledger means every premise was checked, not that the check was skipped."
     }
   ]
 }

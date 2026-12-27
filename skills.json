@@ -10,7 +10,7 @@
     },
     {
       "repo": "mattpocock/skills",
-      "ref": "24fe0ef7737efae15c87225755e9f6f5965e4888",
+      "ref": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
       "skills": {
         "domain-modeling": { "path": "skills/engineering/domain-modeling" },
         "grill-with-docs": { "path": "skills/engineering/grill-with-docs" },
@@ -21,7 +21,7 @@
     },
     {
       "repo": "obra/superpowers",
-      "ref": "8ca22dba9a94f28898bbce59f2537ff4d87c747d",
+      "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
       "skills": {
         "brainstorming": {
           "path": "skills/brainstorming",
