@@ -446,8 +446,10 @@ python orchestrator.py --review-queue --publish                    # 用户批�
 allowlist 生效）于 PR head 版本的改动 test 文件；随后对其中被 allowlist 豁免的
 文件用空 allowlist 重跑，若文件已能独立通过而 PR 未从
 `tools/linter/adapters/test_linter_allowlist.json` 删掉对应条目，即产出
-`TEST_LINTER_ALLOWLIST` finding（Blocker）；pre-pass 或 gate `ran:false`
-的 PR 本轮不 review、留在待处理列表 → **按 harness 分流 review**：Claude
+`TEST_LINTER_ALLOWLIST` finding（Blocker）；同一次复检落在 PR 新增行上的
+报错则产出 `TEST_LINTER_NEW_CODE` finding（同样是 Blocker）——allowlist 只
+豁免文件既有的旧账，PR 自己新增的类必须在本 PR 补上标签；pre-pass 或 gate
+`ran:false` 的 PR 本轮不 review、留在待处理列表 → **按 harness 分流 review**：Claude
 Code 与 dsh 每个 open 且有 test 改动的 PR 生成一个 reviewer sub-agent、
 按 4 并发波次执行；Codex 则由 executor（main agent）内联逐个 review（不
 spawn 子 agent）。两者都复用 `review-test-refactoring` skill 的

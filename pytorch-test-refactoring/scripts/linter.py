@@ -91,7 +91,13 @@ if TYPE_CHECKING:
 LINTER_CODE = "TEST_LINTER"
 HW_CLASSIFICATION_ATTR = "hw_classification"
 INSTANTIATE_FN_NAME = "instantiate_device_type_tests"
-REPO_ROOT = Path(__file__).resolve().parents[3]
+# The linter normally lives inside the checkout (tools/linter/adapters).  When
+# it is vendored elsewhere (this skill directory), point it at the real
+# checkout with TEST_LINTER_REPO_ROOT so the allowlist and relative paths
+# resolve against the repository being linted.
+REPO_ROOT = Path(
+    os.environ.get("TEST_LINTER_REPO_ROOT") or Path(__file__).resolve().parents[3]
+).resolve()
 
 
 # Files in this allowlist are temporarily excluded from test linter checks

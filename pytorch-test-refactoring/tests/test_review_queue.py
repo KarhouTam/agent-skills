@@ -325,6 +325,42 @@ def test_run_gate_skips_allowlisted_files(tmp_path, monkeypatch):
     assert data["ran"] is True and data["findings"] == []
 
 
+def test_run_gate_flags_new_debt_on_added_lines(tmp_path, monkeypatch):
+    # An exempt file, but the PR itself writes the violation: the allowlist
+    # excuses the file's pre-existing lines only.
+    rel = json.loads(Path(gate.VENDORED_ALLOWLIST).read_text())[0]
+    patch = (
+        f"diff --git a/{rel} b/{rel}\n"
+        f"--- a/{rel}\n"
+        f"+++ b/{rel}\n"
+        "@@ -0,0 +1,3 @@\n"
+        "+class TestBad:\n"
+        "+    def test_a(self):\n"
+        "+        return torch.cuda.is_available()\n"
+    )
+    monkeypatch.setattr(gate, "_fetch_head_file", lambda rel_path, ref: _bad_content())
+    data = gate.run_gate(12, "oid", patch, tmp_path)
+    assert data["ran"] is True and data["skipped"] is False
+    assert [f["check"] for f in data["findings"]] == [gate.NEW_CODE_CHECK]
+    assert data["findings"][0]["file"] == rel
+    assert data["findings"][0]["line_number"] == 1
+
+
+def test_run_gate_leaves_untouched_violations_exempt(tmp_path, monkeypatch):
+    # The same exempt file, but the PR adds a line far from the violation.
+    rel = json.loads(Path(gate.VENDORED_ALLOWLIST).read_text())[0]
+    patch = (
+        f"diff --git a/{rel} b/{rel}\n"
+        f"--- a/{rel}\n"
+        f"+++ b/{rel}\n"
+        "@@ -4,0 +5,1 @@\n"
+        "+X = 1\n"
+    )
+    monkeypatch.setattr(gate, "_fetch_head_file", lambda rel_path, ref: _bad_content())
+    data = gate.run_gate(14, "oid", patch, tmp_path)
+    assert data["ran"] is True and data["findings"] == []
+
+
 def test_run_gate_flags_stale_allowlist_entry(tmp_path, monkeypatch):
     entries = json.loads(Path(gate.VENDORED_ALLOWLIST).read_text())
     rel = entries[0]

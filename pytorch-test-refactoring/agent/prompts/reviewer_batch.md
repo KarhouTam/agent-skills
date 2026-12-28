@@ -67,9 +67,12 @@ and do NOT submit anything to GitHub.
    stale-allowlist check: a changed test file the allowlist exempts is
    re-linted with an empty allowlist, and a finding tagged
    `TEST_LINTER_ALLOWLIST` means it now passes while the PR-head allowlist
-   still lists it. Take both sets of findings as given, assign each a
-   severity from II.11 — a `TEST_LINTER` error or a `TEST_LINTER_ALLOWLIST`
-   finding on a changed test file is by definition a Blocker and alone forces
+   still lists it; a finding tagged `TEST_LINTER_NEW_CODE` means that same
+   empty-allowlist run landed an error on a line this PR ADDED, which the
+   exemption cannot cover — a class the PR adds owes its tag in this PR. Take
+   both sets of findings as given, assign each a severity from II.11 — a
+   `TEST_LINTER`, `TEST_LINTER_ALLOWLIST` or `TEST_LINTER_NEW_CODE` finding
+   on a changed test file is by definition a Blocker and alone forces
    `changes_requested` — and do not re-derive them. If the file is absent or
    either key says "ran": false, skip THIS PR: write
    {{"pr_number": <number>, "success": false, "error": "prepass_or_gate_not_ran"}}

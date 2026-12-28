@@ -147,7 +147,7 @@ def _parse_args() -> argparse.Namespace:
         help=(
             "Publish the pending-publication ledger (one GitHub review per "
             "PR section, inline comments included) after the user approved "
-            "it. Optional path overrides the default document.",
+            "it. Optional path overrides the default document."
         ),
     )
     parser.add_argument(

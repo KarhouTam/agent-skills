@@ -846,7 +846,11 @@ A TEST_LINTER error (II.12) on a changed test file is a Blocker by
 definition — it blocks CI — so it alone forces `changes_requested`, whatever
 else the review finds or pardons. A `TEST_LINTER_ALLOWLIST` finding is a
 Blocker too: a stale entry hides a migrated file from every later lint run,
-so the PR must delete it before it can land.
+so the PR must delete it before it can land. So is `TEST_LINTER_NEW_CODE`:
+the allowlist excuses the violations a file carried before this PR, never the
+line the PR itself wrote (a class it adds still owes its
+`hw_classification`, whatever step of a multi-PR migration the description
+promises).
 
 Publication note: the review queue NEVER submits a REQUEST_CHANGES review
 event on its own. The verdict above is the severity mapping a maintainer
@@ -881,9 +885,15 @@ check**; the queue runs it over the PR-head version of every changed test
 file, with the official allowlist applied. Its `severity: error` messages
 arrive in the prompt as pre-pass findings tagged `TEST_LINTER`. They are
 Blocker findings (see II.11), even when they point at lines the diff did not
-add — a changed file must satisfy the linter whole. Never re-report
-violations for a file the official allowlist exempts: the gate already
-skipped it, and upstream CI does not charge it either.
+add — a changed file must satisfy the linter whole. Never re-derive what the
+gate already decided. A file the official allowlist exempts keeps that
+exemption for the violations it carried before this PR, and those only: the
+queue re-lints the exempt file without the allowlist and reports every
+message that lands on a line the PR ADDED as `TEST_LINTER_NEW_CODE` (a
+Blocker), because new code must satisfy the linter in the PR that writes it.
+That is where a newly extracted class with no `hw_classification` surfaces
+when its file is allowlisted — the exemption cannot cover it, and no later PR
+can be asked to.
 
 Beside the gate runs the **stale-allowlist check**, the sixth mechanized
 source. An allowlist entry promises that its file still violates the linter;
@@ -895,7 +905,8 @@ produces no error while the PR-head
 a pre-pass finding tagged `TEST_LINTER_ALLOWLIST`. That is a Blocker (see
 II.11) — the PR must remove the entry in the same change, exactly as it
 removes the `@onlyCUDA` it cleaned up. A file that still fails the empty
-allowlist keeps its entry legitimately and yields no finding. Never re-derive
+allowlist keeps its entry legitimately, but the messages it lands on lines
+this PR added still come back as `TEST_LINTER_NEW_CODE`. Never re-derive
 which entries are stale; the check is deterministic.
 
 If the gate reports `skipped: allowlist_changed`, the PR edits

@@ -10,10 +10,13 @@ so the allowlist's relative-path matching behaves exactly as it does in CI.
 The gate is mandatory: a PR is never reviewed, let alone published, without
 good gate output. Gate failures leave the PR pending for the next run.
 
-It also retires stale allowlist entries: a changed test file the official
-allowlist exempts is re-checked with an empty allowlist, and when it lints
-clean while the PR-head allowlist still lists it, the gate reports a
-`TEST_LINTER_ALLOWLIST` finding (a Blocker per the review criteria, II.11).
+It also re-checks exempt files with an empty allowlist, twice over: when a
+changed test file the allowlist exempts now lints clean while the PR-head
+allowlist still lists it, the gate reports a `TEST_LINTER_ALLOWLIST` finding
+(a Blocker per the review criteria, II.11); and any error-severity message the
+re-check lands on a line the PR ADDED is reported as
+`TEST_LINTER_NEW_CODE`, because the allowlist excuses a file's pre-existing
+violations only, never the new debt a PR writes into it.
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from scripts.verify import added_line_map
 from utils import run_gh as _run_gh
 
 VENDORED_SCRIPT = Path(__file__).resolve().parent / "linter.py"
@@ -43,6 +47,7 @@ EXCLUDE_PREFIXES = (
 )
 MAX_LINTED_FILES = 30
 ALLOWLIST_REL_PATH = "tools/linter/adapters/test_linter_allowlist.json"
+NEW_CODE_CHECK = "TEST_LINTER_NEW_CODE"
 
 GATE_FINDING_FIELDS = ("check", "file", "line_number", "evidence")
 
@@ -113,16 +118,20 @@ def _gate_findings(output: str) -> list[dict]:
     return findings
 
 
-def _stale_allowlist_entries(
-    root: Path, fetched: list[str], deleted: list[str] = ()
-) -> list[str]:
-    """Changed files whose allowlist entry is now obsolete.
+def _allowlist_recheck(
+    root: Path, fetched: list[str], deleted: list[str], added: dict[str, set[int]]
+) -> tuple[list[str], list[dict]]:
+    """Re-lint exempt files with an empty allowlist.
 
     The normal pass applies the official allowlist, so an exempted file is
-    never checked. Re-running the linter with an empty allowlist exposes the
-    entries that outlived their violations: a file with no error-severity
-    message lints clean on its own and must leave the allowlist. A file the PR
-    deleted is obsolete by the same logic.
+    never checked. Re-running the linter without it exposes two different
+    things. Entries that outlived their violations: a file with no
+    error-severity message lints clean on its own and must leave the
+    allowlist, as must one the PR deleted. And the new debt a PR writes into
+    an exempt file: a message landing on a line the PR added is this PR's to
+    fix, however stale the file's remaining violations are.
+
+    Returns (stale entries, new-debt findings).
     """
     allowlist_file = (
         root / "tools" / "linter" / "adapters" / "test_linter_allowlist.json"
@@ -131,7 +140,7 @@ def _stale_allowlist_entries(
     stale = [p for p in deleted if p in official]
     candidates = [p for p in fetched if p in official]
     if not candidates:
-        return stale
+        return stale, []
     saved = allowlist_file.read_text(encoding="utf-8")
     try:
         allowlist_file.write_text("[]\n", encoding="utf-8")
@@ -146,8 +155,22 @@ def _stale_allowlist_entries(
         allowlist_file.write_text(saved, encoding="utf-8")
     if proc.returncode != 0:
         raise RuntimeError("allowlist re-check failed")
-    failing = {f["file"] for f in _gate_findings(proc.stdout)}
-    return stale + [p for p in candidates if p not in failing]
+    messages = _gate_findings(proc.stdout)
+    failing = {f["file"] for f in messages}
+    new_debt = [
+        {
+            **f,
+            "check": NEW_CODE_CHECK,
+            "evidence": (
+                f"{f['evidence']} | {f['file']} is on {ALLOWLIST_REL_PATH}, "
+                "which exempts only its pre-existing lines; this PR added the "
+                "line, so the PR must satisfy the linter there."
+            ),
+        }
+        for f in messages
+        if f["line_number"] in added.get(f["file"], set())
+    ]
+    return stale + [p for p in candidates if p not in failing], new_debt
 
 
 def _allowlist_findings(head_oid: str, stale: list[str]) -> list[dict]:
@@ -222,10 +245,13 @@ def _run_gate(
         target.write_text(content, encoding="utf-8")
         fetched.append(rel)
 
-    stale = _stale_allowlist_entries(
-        root, fetched, [p for p in changed if p not in fetched]
+    stale, new_debt = _allowlist_recheck(
+        root,
+        fetched,
+        [p for p in changed if p not in fetched],
+        added_line_map(patch),
     )
-    findings = _allowlist_findings(head_oid, stale) if stale else []
+    findings = (_allowlist_findings(head_oid, stale) if stale else []) + new_debt
     if allowlist_changed:
         return {
             "ran": True,

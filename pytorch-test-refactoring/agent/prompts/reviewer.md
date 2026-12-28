@@ -97,8 +97,8 @@ Review PR #{pr_number} ({pr_url}) using the
 
 ## Pre-pass findings
 
-Three deterministic pre-passes run before you review; two of them cover the
-PR's added lines, the third its head version of the changed test files:
+Four deterministic pre-passes run before you review; the first scans the PR's
+added lines, the rest work on the PR-head version of the changed test files:
 
 1. The four machine-decidable criteria of II.12 (bare `print`, bare
    `assertRaises`, `weights_only=False`, residual `@onlyCUDA`) over the added
@@ -111,6 +111,11 @@ PR's added lines, the third its head version of the changed test files:
    exempts is re-linted with an empty allowlist, and when it now passes while
    the PR-head allowlist still lists it, a finding tagged
    `check: "TEST_LINTER_ALLOWLIST"` says this PR must remove that entry.
+4. The **added-line check** on those same exempt files: any error the empty-
+   allowlist run lands on a line this PR ADDED comes back tagged
+   `check: "TEST_LINTER_NEW_CODE"`. The allowlist excuses the file's old
+   debt, never the line the PR wrote, so a class it adds owes its tag in this
+   PR whatever later migration step the description names.
 
 Read their output, if it exists, from:
 
@@ -121,10 +126,10 @@ It is JSON: {{"ran": true, "findings": [{{"check": "...", "file": "...",
 "skipped": false, "reason": "", "findings": [...same shape...]}}}}.
 
 - If it ran, take every finding as given, assign it a severity from II.11 (a
-  `TEST_LINTER` error or a `TEST_LINTER_ALLOWLIST` finding on a changed test
-  file is by definition a Blocker and alone forces `changes_requested`), and
-  spend your attention on the judgment criteria the pre-passes cannot decide.
-  Do not re-derive them.
+  `TEST_LINTER`, `TEST_LINTER_ALLOWLIST` or `TEST_LINTER_NEW_CODE` finding
+  on a changed test file is by definition a Blocker and alone forces
+  `changes_requested`), and spend your attention on the judgment criteria the
+  pre-passes cannot decide. Do not re-derive them.
 - If the file is absent or either key says `"ran": false`, you were never
   supposed to run at all; report `success: false` instead of guessing.
 - If `lint_gate.skipped` is `true` because the PR modifies the linter's

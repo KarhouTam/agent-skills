@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-15 — allowlist 只豁免旧账：新增行上的 TEST_LINTER 报错不再被吞掉
+
+一次批量 review 里，两个 PR（#191093、#193413）新拆出的测试类都缺 `hw_classification`，
+reviewer 却都没报：它们的文件在官方 allowlist 上，II.12 那句「不要重新上报 allowlist
+豁免文件里的违规」被读成了「这个文件什么都不用管」，于是「文件已有的旧违规」和「本 PR
+新写下的违规」混为一谈。空 allowlist 复检本来就在跑，只是它的报错被丢掉了——只用它判
+「条目是否过期」。
+
+修法是让复检的报错也有去处：新增行上的 error 一律产出
+`check: "TEST_LINTER_NEW_CODE"` 的 pre-pass finding（Blocker，与 `TEST_LINTER`、
+`TEST_LINTER_ALLOWLIST` 同级，单独即可判 `changes_requested`）。判定完全确定性，
+不依赖 reviewer 对 allowlist 语义的理解；II.12 的措辞也一并收紧为「豁免只覆盖本 PR 之前
+就存在的行」。实测命中：191093 的 `TestPartitionedScatterOptGeneric`（head:1333）、
+193413 的 `TestSelectAlgorithm`/`TestSelectAlgorithmOnlyXPU`/
+`TestTemplateRenderOnlyCPU`（head:408/1077/2381），且未对未改动行误报。
+
+| 文件 | 变更 |
+| --- | --- |
+| `scripts/test_linter_gate.py` | 空 allowlist 复检同时产出 stale-entry 与新增行报错（`TEST_LINTER_NEW_CODE`） |
+| `agent/skills/review-test-refactoring/SKILL.md` | II.11 增加该 check 的 Blocker 归属；II.12 收紧 allowlist 豁免范围 |
+| `agent/prompts/reviewer.md` / `reviewer_batch.md` | pre-pass 清单补第四条，Blocker 判定补新 check |
+| `SKILL.md` / `README.md` | 同步 gate 描述 |
+| `tests/test_review_queue.py` | 新增「新增行报错被报出」与「未改动行的旧违规仍豁免」两例 |
+
+
 ## 2026-12-04 — 实例化机制随类走：非 ACCELERATOR 类不再被要求加 `device`
 
 review 与 refactor 两侧此前都默认「device-specific 类必须 `instantiate_device_type_tests(only_for=...)`」，
