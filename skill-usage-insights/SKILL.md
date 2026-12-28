@@ -1,6 +1,6 @@
 ---
 name: skill-usage-insights
-description: Turns the usage data this repo's collectors record into a dated insight — which skills each prompt triggered, tokens per skill run, whether declared sub-skills fired, which scripts fail and which files nobody reads — and records a keep / update / retire decision per skill. Covers Claude Code (hooks) and dsh (session logs). Never triggered automatically; the user invokes it explicitly.
+description: Turns the usage data this repo's collectors record into a dated insight — which skills each prompt triggered, tokens per skill run, whether declared sub-skills fired, which scripts fail and which files nobody reads — and records a keep / update / retire decision per skill. Covers Claude Code (hooks), Codex (hooks), dsh (session logs), and Antigravity (conversation logs). Never triggered automatically; the user invokes it explicitly.
 disable-model-invocation: true
 ---
 
@@ -16,12 +16,14 @@ decision per skill that needs one.
 | Harness | How usage is collected | What to install |
 |---|---|---|
 | dsh | `hooks/collect_dsh.py` decodes `$DSH_HOME/sessions/**/session.v3.jsonl.zstd` | nothing |
+| Antigravity | `hooks/collect_antigravity.py` reads `~/.gemini/{antigravity,antigravity-cli,antigravity-ide}/brain/*/.system_generated/logs/transcript_full.jsonl` | nothing |
 | Claude Code | `hooks/collect.py` runs as a hook on every event | `scripts/install_hooks.py` |
 | Codex | `hooks/collect_codex.py` runs as a hook; its rollout log (`~/.codex/sessions/**/rollout-*.jsonl`) supplies tokens and activations | `scripts/install_hooks.py`, then trust the handlers once with `/hooks` |
 
-All three write the same record kinds, so one insight covers every harness and
-nothing in the analysis is harness-specific. `analyze.py` collects new dsh logs
-itself before it reads, so on dsh the only command you need is Step 1.
+All four write the same record kinds, so one insight covers every harness and
+nothing in the analysis is harness-specific. `analyze.py` collects new dsh and
+Antigravity logs itself before it reads, so on both the only command you need is
+Step 1.
 
 The script does the counting and the agent does the judgment. Every number in an
 insight comes from `analyze.py`. The agent's job is the `## Decisions` section, and
@@ -32,8 +34,9 @@ each decision must cite numbers that are in the file.
 ## Step 0 — Is anything being collected?
 
 ```bash
-python3 <base>/hooks/collect_dsh.py --status      # dsh: is the log corpus readable?
-python3 <base>/scripts/install_hooks.py --status  # every hook harness found here: wired or not?
+python3 <base>/hooks/collect_dsh.py --status          # dsh: is the log corpus readable?
+python3 <base>/hooks/collect_antigravity.py --status  # Antigravity: are conversation logs present?
+python3 <base>/scripts/install_hooks.py --status      # every hook harness found here: wired or not?
 ```
 
 Under dsh, `--status` exits 0 when the corpus is usable and prints something like:
@@ -85,7 +88,7 @@ data is noise.
 python3 <base>/scripts/analyze.py --since 30d      # or the window the user asked for: 7d, 2w, 2026-09-01
 ```
 
-It collects any new dsh logs (`--no-collect` skips that), writes `insights/<today>.md`,
+It collects any new dsh and Antigravity logs (`--no-collect` skips that), writes `insights/<today>.md`,
 saves a snapshot for next time's Δ column, and prints the flags. Re-running the same
 day refreshes the numbers and keeps any Decisions already written. `--stdout` and
 `--json` write nothing. Use `--json` to dig into one skill's runs.

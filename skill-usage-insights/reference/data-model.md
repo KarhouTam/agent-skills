@@ -2,7 +2,7 @@
 
 What the collectors record, how `analyze.py` joins it, and where the numbers are blind.
 
-Three collectors write the same record kinds into `<data>/sessions/<session>.jsonl`:
+Four collectors write the same record kinds into `<data>/sessions/<session>.jsonl`:
 
 - **Claude Code** — `hooks/collect.py` is a hook entry point; `hooks/hooks.json` wires it
   to the events below. All are `async` except `SessionEnd`, which has to finish before
@@ -15,6 +15,24 @@ Three collectors write the same record kinds into `<data>/sessions/<session>.jso
   `scripts/dsh_decode.mjs` and Node's built-in `node:zlib`) and the collector maps each
   event onto the same records. A log is re-read only past the `seq` cursor in
   `<data>/state/dsh.json`, so a live session is picked up incrementally.
+
+- **Antigravity** — `hooks/collect_antigravity.py` reads the conversation logs Antigravity
+  writes anyway (`~/.gemini/{antigravity,antigravity-cli,antigravity-ide}/brain/<id>/.system_generated/logs/transcript_full.jsonl`,
+  falling back to `transcript.jsonl`). No hooks are installed because Antigravity hooks run
+  synchronously and block the agent loop. `scripts/antigravity_logs.py` discovers roots and
+  reads `conversation_summaries.db` (read-only) plus `.system_generated/subagents/*.json` for
+  workspace URIs, run status, and parent-child links. Each log is read incrementally past a
+  byte offset and parser state in `<data>/state/antigravity.json`.
+
+## Antigravity conversation log → records
+
+| Antigravity entry | Record(s) | Notes |
+|---|---|---|
+| `conversation_summaries.db` / `subagents/*.json` | `session_start`, `agent_link` | `workspace_uris` → `project`, `authoring`; `parent_conversation_id` and `spawnStepIndex` link subagents |
+| `USER_INPUT` | `prompt`; `activation` `via=user` per `<SKILL>` tag | `<USER_REQUEST>` supplies `preview`, `chars`, `slash`; skipped for subagents |
+| `PLANNER_RESPONSE` | `usage`, `t_activation` `via=read`, `load`, `spawn` | `input_tokens` and `cache_read_tokens` are already separate; charged to the stack *before* that step's tool calls |
+| `GENERIC` | `resource` `op=read\|edit\|exec` | paired sequentially with the preceding `PLANNER_RESPONSE`'s `tool_calls`; `status="RUNNING"` leaves `ok=None` |
+| turn boundary / idle final reply | `turn_end` | emitted when the next `USER_INPUT` arrives or at EOF when `status="CASCADE_RUN_STATUS_IDLE"` after a tool-less reply |
 
 ## Claude Code hooks → records
 

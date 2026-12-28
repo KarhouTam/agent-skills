@@ -673,8 +673,9 @@ def render(summary, labels=None, data_path=None):
     lines += ["", "## Decisions", "", "<!-- Filled in by the agent following SKILL.md: one line per skill that needs a decision -->", ""]
     lines += ["## Method", "",
               f"- Records: {', '.join(f'{k} {v}' for k, v in sorted(t['records'].items()))}.",
-              "- Sources: Claude Code and Codex hooks (`via` a transcript or rollout flush) and dsh session logs, "
-              "collected by `hooks/collect.py`, `hooks/collect_codex.py` and `hooks/collect_dsh.py` into the same records.",
+              "- Sources: Claude Code and Codex hooks (`via` a transcript or rollout flush), dsh session logs, and "
+              "Antigravity conversation logs, collected by `hooks/collect.py`, `hooks/collect_codex.py`, "
+              "`hooks/collect_dsh.py` and `hooks/collect_antigravity.py` into the same records.",
               "- Listed = how often the harness published the skill in the model's catalog, and the median share of that "
               "message the skill accounts for (dsh and Codex publish one; the total message size is in the line above); "
               "`~n/turn` is the estimate from the description alone, used when no catalog was observed.",
@@ -749,6 +750,22 @@ def collect_dsh(base, since=0.0):
         return {"errors": [str(exc)[:200]]}
 
 
+def collect_antigravity(base):
+    """Pick up new Antigravity conversation logs before reading (no hooks required)."""
+    collector = lib.SKILL_DIR / "hooks" / "collect_antigravity.py"
+    if not collector.is_file():
+        return None
+    try:
+        done = subprocess.run([sys.executable, str(collector), "--json", "--since", "0"],
+                              capture_output=True, text=True, timeout=300)
+        report = json.loads(done.stdout) if done.stdout.strip() else {}
+        if done.returncode != 0 and not report.get("errors"):
+            report.setdefault("errors", []).append((done.stderr or "").strip()[:200] or f"exit {done.returncode}")
+        return report
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        return {"errors": [str(exc)[:200]]}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--since", default="30d", help="window start: 30d, 2w, 12h or YYYY-MM-DD (default: %(default)s)")
@@ -768,17 +785,24 @@ def main(argv=None):
     collection_errors = (collected or {}).get("errors") or []
     if collection_errors:
         print(f"dsh collection failed: {collection_errors[0]}", file=sys.stderr)
+    agy_collected = None if args.no_collect else collect_antigravity(base)
+    agy_errors = (agy_collected or {}).get("errors") or []
+    if agy_errors and (agy_collected or {}).get("logs", 0) > 0:
+        print(f"antigravity collection failed: {agy_errors[0]}", file=sys.stderr)
     today = day(now)
     catalog = lib.Catalog()
     previous = previous_snapshot(base, today)
     records = list(lib.read_records(base, since_epoch=since))
     if not records:
-        print("no usage data: install the Claude Code hooks with scripts/install_hooks.py, or run a dsh session "
-              "(its logs are collected by hooks/collect_dsh.py)", file=sys.stderr)
+        print("no usage data: install the Claude Code hooks with scripts/install_hooks.py, or run a dsh or "
+              "Antigravity session (their logs are collected by hooks/collect_dsh.py and "
+              "hooks/collect_antigravity.py)", file=sys.stderr)
         return 1
     summary = analyze(records, catalog, since, now, previous=previous)
     summary["totals"]["dsh_sessions_collected"] = (collected or {}).get("collected", 0)
     summary["totals"]["dsh_records_collected"] = (collected or {}).get("records", 0)
+    summary["totals"]["antigravity_sessions_collected"] = (agy_collected or {}).get("collected", 0)
+    summary["totals"]["antigravity_records_collected"] = (agy_collected or {}).get("records", 0)
     errors = base / "errors.log"
     text = errors.read_text(encoding="utf-8", errors="replace") if errors.exists() else ""
     summary["totals"]["hook_errors"] = sum(1 for line in text.splitlines() if line.startswith("--- "))
