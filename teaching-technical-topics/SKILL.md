@@ -21,6 +21,8 @@ Resolve `<base>` from the base directory the harness reports for this skill —
 normally `~/.agents/skills/teaching-technical-topics/`, also reachable as
 `~/.claude/skills/teaching-technical-topics/`.
 
+**When OpenViking MCP tools (`write`, `find`/`search`) are available**: load @openviking.md in this runtime.
+
 ## Step 0 — Locate the notes root
 
 ```bash

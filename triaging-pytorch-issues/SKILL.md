@@ -18,6 +18,8 @@ target it does not name.
 Derive every machine fact below on each run. Never carry an interpreter,
 device, or checkout value over from another session.
 
+**When OpenViking MCP tools (`write`, `find`/`search`) are available**: load @openviking.md in this runtime.
+
 ## Step 0 — Turn the target prose into a search spec
 
 - Read `target.md`. If the request names a different file, read that instead.

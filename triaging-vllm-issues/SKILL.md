@@ -16,6 +16,8 @@ Derive the capability profile with the commands below every time. Never carry
 forward hardware, arch, or interpreter values from documentation, memory, or
 an earlier session.
 
+**When OpenViking MCP tools (`write`, `find`/`search`) are available**: load @openviking.md in this runtime.
+
 ## Step 1 — Detect the accelerator and the build targets
 
 Commands fail in some environments; fall through until one answers.

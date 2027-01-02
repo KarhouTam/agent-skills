@@ -10,5 +10,13 @@
       "find": "   This is NOT a failed hypothesis - this is a wrong architecture.",
       "text": "   This is NOT a failed hypothesis - this is a wrong architecture.\n\n   **REQUIRED SUB-SKILL:** `first-principles-thinking` (system-design playbook) — \"is this pattern fundamentally sound\" is a design question: derive what the architecture must guarantee, which constraints force it, and what the current shape's convention was protecting."
     }
+  ],
+  "insertAfter": [
+    {
+      "file": "SKILL.md",
+      "when": "openviking",
+      "after": "### Phase 2: Pattern Analysis",
+      "text": "\n**Optional prior-experience check (when OpenViking MCP tools are available):** Before building hypotheses from scratch, check `viking://~/memories/experiences` (per `ov-experience-memory`) and the repo's peer memory for the error signature or failing component. Treat every hit strictly as a **hypothesis to verify against live evidence**, never as proof — the Iron Law still requires reproducing and confirming the root cause here."
+    }
   ]
 }

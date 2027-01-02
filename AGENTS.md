@@ -73,6 +73,14 @@ disappears, so bumping a `ref` surfaces a reshaped file instead of silently drop
 adaptation. An overlay is applied on every run, whether the skill was fetched, refreshed, or
 skipped as already present.
 
+Feature-gated overlays opt in automatically when `sync_skills.py` detects an optional tool
+(currently `openviking`; override with `--openviking` / `--no-openviking`):
+- Rules in `overlay.json` may carry `"when": "openviking"` (`insertAfter` reverts cleanly when
+  disabled).
+- Files under `overlays/<skill>/features/<feature>/` are materialized into `<skill>/` when
+  enabled and removed when disabled. This also works for self-developed skills whose generated
+  sidecar (such as `/*/openviking.md`) is gitignored so tracked `SKILL.md` files stay clean.
+
 ## `skills.json`
 
 Each source pins one exact commit SHA, so syncs are reproducible; bumping a `ref` is the only

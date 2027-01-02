@@ -5,5 +5,13 @@
       "find": "Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save to the temporary directory of the user's OS (`$TMPDIR`, else `/tmp`; `%TEMP%` on Windows) - not the current workspace.",
       "text": "Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save to the agent playground of the current workspace (probably `.agents/` or `agent_space/`)."
     }
+  ],
+  "insertAfter": [
+    {
+      "file": "SKILL.md",
+      "when": "openviking",
+      "after": "Write a handoff document summarising the current conversation so a fresh agent can continue the work. Save to the agent playground of the current workspace (probably `.agents/` or `agent_space/`).",
+      "text": "\nWhen OpenViking MCP tools (`write`) are available in this runtime, also write the handoff to `viking://~/resources/handoffs/<project>/<YYYY-MM-DD>-<slug>.md` (and include this session's OpenViking session ID when known so the next agent can inspect exact logs via `session_history` instead of copying raw output)."
+    }
   ]
 }
